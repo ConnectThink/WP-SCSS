@@ -91,12 +91,19 @@ To keep the settings in version control instead of the database, define `WP_SCSS
       'sourcemap_options'     => 'SOURCE_MAP_NONE', // or SOURCE_MAP_INLINE, SOURCE_MAP_FILE
       'errors'                => 'show-logged-in', // or show, hide
       'enqueue'               => true,             // false to enqueue the CSS yourself
+      'automatic_compilation' => true,
       'always_recompile'      => false,
     ));
 
 The settings page lists which settings are being overridden.
 
 The settings page does not accept `..` in a path, so a folder outside the Base Location has to be set here. For example, with a theme as the Base Location, `'cache_dir' => '/../../cache/wp-scss/'` keeps the temporary cache files in `wp-content/cache/wp-scss/` instead of the theme (adjust the `..` steps if your themes folder is somewhere else). The web server still needs write access to the cache folder and to the CSS folder.
+
+#### Compile Automatically
+
+By default, WP-SCSS checks for changes on page loads. To build only on demand, uncheck **Compile Automatically** in **Settings → WP-SCSS** and save before deploying. This skips the timestamp scan and takes precedence over Always Recompile. CSS enqueueing, Compile Now and the deploy webhook still work.
+
+You can also set `'automatic_compilation' => false` in `WP_SCSS_OPTIONS`. The environment variable `WP_SCSS_AUTOMATIC_COMPILATION` (`0` or `1`) overrides both settings. Set it in the web server’s PHP environment to control page loads. Setting it only in a CI job has no effect on visitors.
 
 #### Always Recompile
 
@@ -107,6 +114,12 @@ You can tell the plugin to always recompile in the plugin options page or by add
     define('WP_SCSS_ALWAYS_RECOMPILE', true);
 
 #### Compile on Demand
+
+After deploying the sources and dependencies, run:
+
+    wp scss compile
+
+This rebuilds all entry points regardless of timestamps or the automatic compilation setting. It reports errors and exits with status 1 on failure. Other WP-CLI commands skip automatic compilation.
 
 The settings page has a **Compile Now** button that recompiles every SCSS file, whether or not anything changed.
 
