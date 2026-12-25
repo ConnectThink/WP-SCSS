@@ -48,7 +48,7 @@ When importing in your scss file, you can leave off the underscore.
 
 = Can I configure the plugin in code? =
 
-Yes. Define WP_SCSS_OPTIONS in wp-config.php as an array using the same keys as the settings page (base_compiling_folder, scss_dir, css_dir, cache_dir, compiling_options, sourcemap_options, errors, enqueue, always_recompile). The keys you set override the saved settings. See the readme on GitHub for an example. This is also the way to use a folder outside the Base Location, for example a cache_dir of /../../cache/wp-scss/ to keep the temporary cache files in wp-content/cache/ instead of the theme: the settings page does not accept .. in a path. The web server still needs write access to the cache folder and to the CSS folder.
+Yes. Define WP_SCSS_OPTIONS in wp-config.php as an array using the same keys as the settings page (base_compiling_folder, scss_dir, css_dir, cache_dir, compiling_options, sourcemap_options, errors, enqueue, automatic_compilation, always_recompile). The keys you set override the saved settings. See the readme on GitHub for an example. This is also the way to use a folder outside the Base Location, for example a cache_dir of /../../cache/wp-scss/ to keep the temporary cache files in wp-content/cache/ instead of the theme: the settings page does not accept .. in a path. The web server still needs write access to the cache folder and to the CSS folder.
 
 = Does this plugin support Compass? =
 
@@ -71,6 +71,8 @@ This plugin will only work with .scss format.
 Do you have errors printing to the front end? If not, check the PHP error log (wp-content/debug.log when WP_DEBUG_LOG is enabled). The css will not be updated if there are errors in your sass file(s).
 
 Make sure your directories are properly defined in the settings. Paths are defined from the root of the theme.
+
+Run `wp scss compile` to rebuild all entry points. Other WP-CLI commands skip automatic compilation. To prevent page loads from compiling during a deployment, uncheck Compile Automatically under Settings → WP-SCSS before deploying. This skips timestamp checks and overrides Always Recompile. You can also set automatic_compilation to false in WP_SCSS_OPTIONS. The WP_SCSS_AUTOMATIC_COMPILATION environment variable (0 or 1) in the web server’s PHP environment takes precedence over both.
 
 You can force a compile with the Compile Now button on the settings page. To compile from a deploy script, define WP_SCSS_COMPILE_KEY in wp-config.php and POST action=wpscss_compile&key=YOUR_KEY to wp-admin/admin-post.php.
 

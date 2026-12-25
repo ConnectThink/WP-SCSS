@@ -105,6 +105,42 @@ function wpscss_plugin_action_links($links, $file) {
   return $links;
 }
 
+// Register before directory checks so a broken configuration still has a CLI diagnostic.
+if ( defined('WP_CLI') && WP_CLI ) {
+  /**
+   * Compile all SCSS entry points, even when timestamps have not changed.
+   *
+   * ## EXAMPLES
+   *
+   *     wp scss compile
+   *     wp scss compile --url=https://example.com
+   */
+  function wpscss_cli_compile() {
+    global $wpscss_compiler;
+
+    if ( !isset($wpscss_compiler) ) {
+      WP_CLI::error('Check Settings > WP-SCSS. Both SCSS and CSS directories must be configured, exist and be readable.');
+    }
+
+    try {
+      wp_scss_compile();
+    } catch (Exception $e) {
+      WP_CLI::error($e->getMessage());
+    }
+
+    $errors = $wpscss_compiler->get_compile_errors();
+    foreach ( $errors as $error ) {
+      WP_CLI::warning($error['file'] . ': ' . $error['message']);
+    }
+    if ( !empty($errors) ) {
+      WP_CLI::error('SCSS compilation failed.');
+    }
+
+    WP_CLI::success('SCSS compiled to ' . $wpscss_compiler->get_css_dir());
+  }
+  WP_CLI::add_command('scss compile', 'wpscss_cli_compile');
+}
+
 /**
  * 4. UPDATE DATABASE VALUES
  *
@@ -162,6 +198,15 @@ function get_base_dir_from_name($name_or_old_path){
     });
     return $name_or_old_path;
   }
+}
+
+// An unset or unrecognized environment value leaves the site setting in effect.
+function wpscss_automatic_compilation_override() {
+  $value = getenv('WP_SCSS_AUTOMATIC_COMPILATION');
+  if ( $value === false || trim($value) === '' ) {
+    return null;
+  }
+  return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
 }
 
 $wpscss_options = get_option( 'wpscss_options' );
@@ -245,8 +290,15 @@ $wpscss_compiler = new Wp_Scss(
   $wpscss_settings['sourcemaps']
 );
 
-//wp_scss_needs_compiling() needs to be run as wp_head-action to make it possible
-//for themes to set variables and decide if the style needs compiling
+// Skip the entire timestamp scan on deployments and during unrelated WP-CLI commands.
+$wpscss_settings['automatic_compilation'] = wpscss_automatic_compilation_override();
+if ( $wpscss_settings['automatic_compilation'] === null ) {
+  $wpscss_settings['automatic_compilation'] = !isset($wpscss_options['automatic_compilation']) || $wpscss_options['automatic_compilation'];
+}
+if ( !(defined('WP_CLI') && WP_CLI) && $wpscss_settings['automatic_compilation'] ) {
+  add_action('wp_loaded', 'wp_scss_needs_compiling');
+}
+
 function wp_scss_needs_compiling() {
   global $wpscss_compiler;
   $needs_compiling = apply_filters('wp_scss_needs_compiling', $wpscss_compiler->needs_compiling());
@@ -255,7 +307,6 @@ function wp_scss_needs_compiling() {
     wpscss_handle_errors();
   }
 }
-add_action('wp_loaded', 'wp_scss_needs_compiling');
 
 function wp_scss_compile() {
   global $wpscss_compiler;

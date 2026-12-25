@@ -198,6 +198,14 @@ class Wp_Scss_Settings {
     );
 
     add_settings_field(
+      'wpscss_automatic_compilation',
+      'Compile Automatically',
+      array( $this, 'automatic_compilation_callback' ),
+      'wpscss_options',
+      'wpscss_compile_section'
+    );
+
+    add_settings_field(
       'Compiling Mode',                        // ID
       'Compiling Mode',                        // Title
       array( $this, 'input_select_callback' ), // Callback
@@ -356,6 +364,22 @@ class Wp_Scss_Settings {
     $html .= '</select>';
 
     echo wp_kses($html, array( 'select' => array('id' => array(), 'name' => array()), 'option' => array('value' => array(), 'selected' => array())));
+  }
+
+  public function automatic_compilation_callback() {
+    $enabled = !isset($this->options['automatic_compilation']) || $this->options['automatic_compilation'];
+    // Save an explicit zero when unchecked. Older installations have no key and default to on.
+    ?>
+    <input type="hidden" name="wpscss_options[automatic_compilation]" value="0" />
+    <label>
+      <input type="checkbox" name="wpscss_options[automatic_compilation]" value="1" <?php checked($enabled); ?> />
+      Check for SCSS changes on page loads. Turn off to skip these checks and Always Recompile.
+    </label>
+    <?php
+    $override = wpscss_automatic_compilation_override();
+    if ( $override !== null ) {
+      echo '<p>The environment variable <code>WP_SCSS_AUTOMATIC_COMPILATION</code> overrides this setting and forces automatic compilation ' . ($override ? 'on' : 'off') . '.</p>';
+    }
   }
 
   /**
